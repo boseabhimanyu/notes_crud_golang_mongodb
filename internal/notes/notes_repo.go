@@ -71,3 +71,35 @@ func (r *Repo) GetByID(ctx context.Context, id bson.ObjectID) (Note, error) {
 	}
 	return note, nil
 }
+
+func (r *Repo) UpdateByID(ctx context.Context, id bson.ObjectID, req UpdateNoteRequest) (Note, error) {
+	opCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
+	defer cancel()
+
+	filter := bson.M{"_id": id}
+	update := bson.M{
+		"$set": bson.M{
+			"title":     req.Title,
+			"content":   req.Content,
+			"pinned":    req.Pinned,
+			"updatedAt": time.Now().UTC(),
+		},
+	}
+
+	//chatgpt sugestion ----------
+	var updated Note
+	opts := options.FindOneAndUpdate().
+		SetReturnDocument(options.After)
+
+	err := r.coll.FindOneAndUpdate(
+		opCtx,
+		filter,
+		update,
+		opts,
+	).Decode(&updated)
+	//---------------------------------------
+	if err != nil {
+		return Note{}, fmt.Errorf("Update note failed: %w", err)
+	}
+	return updated, nil
+}
