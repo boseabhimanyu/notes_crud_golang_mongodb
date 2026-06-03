@@ -86,7 +86,7 @@ func (r *Repo) UpdateByID(ctx context.Context, id bson.ObjectID, req UpdateNoteR
 		},
 	}
 
-	//chatgpt sugestion ----------
+	//------------------------------------
 	var updated Note
 	opts := options.FindOneAndUpdate().
 		SetReturnDocument(options.After)
@@ -102,4 +102,20 @@ func (r *Repo) UpdateByID(ctx context.Context, id bson.ObjectID, req UpdateNoteR
 		return Note{}, fmt.Errorf("Update note failed: %w", err)
 	}
 	return updated, nil
+}
+
+func (r *Repo) DeleteByID(ctx context.Context, id bson.ObjectID) (bool, error) {
+	opCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
+	defer cancel()
+
+	filter := bson.M{"_id": id}
+	res, err := r.coll.DeleteOne(opCtx, filter)
+	if err != nil {
+		return false, fmt.Errorf("Failed tp delete the given note: %w", err)
+	}
+
+	if res.DeletedCount == 0 {
+		return false, nil
+	}
+	return true, nil
 }
